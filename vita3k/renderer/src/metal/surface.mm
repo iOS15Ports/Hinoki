@@ -19,6 +19,7 @@
 
 #include <gxm/functions.h>
 #include <renderer/functions.h>
+#include <renderer/gamma_mode.h>
 #include <util/align.h>
 #include <util/log.h>
 
@@ -106,7 +107,7 @@ ColorSurface *SurfaceCache::retrieve_color_for_framebuffer(const SceGxmColorSurf
     if (width > 16384 || height > 16384)
         return nullptr;
     const SceGxmColorBaseFormat base_format = gxm::get_base_format(color.colorFormat);
-    const MTLPixelFormat pixel_format = surface_pixel_format(base_format, color.gamma != 0, impl->native_rgba4);
+    const MTLPixelFormat pixel_format = surface_pixel_format(base_format, gamma_rt_encode() && color.gamma != 0, impl->native_rgba4);
     const SurfaceTiling tiling = tiling_of(color.surfaceType);
     const uint32_t stride_bytes = color.strideInPixels * gxm::bits_per_pixel(base_format) / 8;
     const uint32_t total_bytes = stride_bytes * original_height;
@@ -302,7 +303,7 @@ id<MTLTexture> SurfaceCache::retrieve_color_as_texture(const SceGxmTexture &text
 
     surface.last_used_frame = frame_now;
 
-    const MTLPixelFormat requested = surface_pixel_format(base_format, texture.gamma_mode != 0, impl->native_rgba4);
+    const MTLPixelFormat requested = surface_pixel_format(base_format, gamma_texture_decode() && texture.gamma_mode != 0, impl->native_rgba4);
     const vk::ComponentMapping swizzle = color_to_texture_swizzle(surface.swizzle, vulkan::texture::translate_swizzle(gxm::get_format(texture)));
 
     const bool whole = start_x == 0 && start_y == 0 && surface.width == width && surface.height == height;

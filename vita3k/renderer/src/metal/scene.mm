@@ -20,6 +20,7 @@
 #include <config/state.h>
 #include <gxm/functions.h>
 #include <mem/state.h>
+#include <renderer/gamma_mode.h>
 #include <renderer/texture_cache.h>
 #include <util/align.h>
 #include <util/log.h>
@@ -74,15 +75,15 @@ static void set_context_impl(MetalContext &context, MemState &mem, MetalRenderTa
     ctx.color_surface = nullptr;
     if (color.data) {
         record.color_base_format = gxm::get_base_format(color.colorFormat);
-        record.is_gamma_corrected = static_cast<bool>(color.gamma);
+        record.is_gamma_corrected = gamma_texture_decode() && static_cast<bool>(color.gamma);
         ColorSurface *surface = impl.surfaces.retrieve_color_for_framebuffer(color, impl.scene);
         if (surface && surface->texture) {
             ctx.color_surface = surface;
             ctx.color_texture = surface->texture;
             ctx.color_format = surface->pixel_format;
-            // the same surface drawn with or without gamma correction this time: a view of it
-            // Experiment (PCSG00228 washed out): shield RT gamma like Vulkan
-            const MTLPixelFormat wanted = to_linear(surface->pixel_format);
+            // Colour gamma A/B: paired keeps the sRGB attachment (encode on
+            // write); shield/passthrough draw through a linear view
+            const MTLPixelFormat wanted = gamma_rt_encode() ? surface->pixel_format : to_linear(surface->pixel_format);
             if (wanted != surface->pixel_format) {
                 const vk::ComponentMapping identity{};
                 if (id<MTLTexture> view = impl.surfaces.view_of(*surface, wanted, identity)) {

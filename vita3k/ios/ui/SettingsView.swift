@@ -753,6 +753,7 @@ struct MultiplayerSection: View {
 struct EmulationSections: View {
     @EnvironmentObject var model: LibraryModel
     @AppStorage(Renderer.globalKey) private var renderer = "vulkan"
+    @AppStorage(ColourGamma.globalKey) private var colourGamma = "shield"
     @AppStorage("v3k.keepCool") private var keepCool = true
     @AppStorage("v3k.nativeTextures") private var nativeTextures = true
     @AppStorage(AutoCheckpoint.enabledKey) private var autoCheckpoint = true
@@ -789,6 +790,13 @@ struct EmulationSections: View {
                 Text("Metal (experimental)").tag("metal")
             } label: {
                 described("Renderer", Renderer.note)
+            }
+            Picker(selection: $colourGamma) {
+                Text("Shield (default)").tag("shield")
+                Text("Paired (upstream)").tag("paired")
+                Text("Passthrough (raw)").tag("passthrough")
+            } label: {
+                described("Colour gamma", ColourGamma.note)
             }
             Picker(selection: binding(\.screenFilter) { model.setString("screen-filter", $0) }) {
                 ForEach(filters, id: \.self) { Text($0).tag($0) }

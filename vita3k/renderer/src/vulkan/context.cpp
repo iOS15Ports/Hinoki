@@ -23,6 +23,7 @@
 
 #include <gxm/functions.h>
 #include <renderer/functions.h>
+#include <renderer/gamma_mode.h>
 #include <shader/spirv_recompiler.h>
 
 #include <util/gpu_memory.h>
@@ -151,15 +152,19 @@ void set_context(VKContext &context, MemState &mem, VKRenderTarget *rt, const Fe
     vk::Format vk_format = vk::Format::eR8G8B8A8Unorm;
     if (color_surface_fin->data) {
         context.record.color_base_format = gxm::get_base_format(color_surface_fin->colorFormat);
-        context.record.is_gamma_corrected = static_cast<bool>(color_surface_fin->gamma);
+        // Colour gamma A/B (renderer/gamma_mode.h): the shader-interlock manual
+        // encode follows texture decode; the attachment format encodes only in
+        // paired mode. Log the raw gamma mode and active mode once.
+        context.record.is_gamma_corrected = gamma_texture_decode() && static_cast<bool>(color_surface_fin->gamma);
         vk_format = color::translate_surface_format(context.record.color_base_format,
             context.state.support_native_rgba4_surface, features.support_shader_interlock);
-        // Experiment (PCSG00228 washed out): shield RT gamma in the render pass too.
-        // e4acec3 only shielded the surface cache, leaving the render pass sRGB, so
-        // the encode still happened. Log the raw gamma mode once for diagnosis.
-        const int gamma_mode = static_cast<int>(color_surface_fin->gamma);
-        if (gamma_mode)
-            LOG_WARN_ONCE("Vulkan: color surface gamma mode {} shielded (washed-out experiment)", gamma_mode);
+        const int surface_gamma = static_cast<int>(color_surface_fin->gamma);
+        if (surface_gamma) {
+            LOG_WARN_ONCE("Vulkan: color surface gamma mode {}, colour gamma A/B mode {}",
+                surface_gamma, static_cast<int>(gamma_mode()));
+            if (gamma_rt_encode() && vk_format == vk::Format::eR8G8B8A8Unorm)
+                vk_format = vk::Format::eR8G8B8A8Srgb;
+        }
     } else {
         // Depth-only scenes use a transient color attachment. The unused guest format may be garbage.
         color_surface_fin = nullptr;

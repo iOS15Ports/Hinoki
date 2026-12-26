@@ -20,6 +20,7 @@
 
 #include <gxm/functions.h>
 #include <renderer/functions.h>
+#include <renderer/gamma_mode.h>
 #include <renderer/vulkan/gxm_to_vulkan.h>
 #include <renderer/vulkan/state.h>
 #include <renderer/vulkan/types.h>
@@ -465,8 +466,9 @@ SurfaceRetrieveResult VKSurfaceCache::retrieve_color_surface_for_framebuffer(Mem
     else
         tiling = SurfaceTiling::Tiled;
 
-    // Experiment: shield RT gamma (double linear->sRGB makes PCSG00228 washed out)
-    const bool is_srgb = false;
+    // Colour gamma A/B: only the paired mode encodes on RT write; shield and
+    // passthrough keep the attachment linear (see renderer/gamma_mode.h)
+    const bool is_srgb = gamma_rt_encode() && color->gamma != 0;
     if (is_srgb) {
         if (vk_format == vk::Format::eR8G8B8A8Unorm) {
             vk_format = vk::Format::eR8G8B8A8Srgb;
@@ -670,7 +672,7 @@ std::optional<TextureLookupResult> VKSurfaceCache::retrieve_color_surface_as_tex
     vk::Format vk_format = color::translate_surface_format(base_format,
         state.support_native_rgba4_surface, state.features.support_shader_interlock);
 
-    const bool is_srgb = texture.gamma_mode != 0;
+    const bool is_srgb = gamma_texture_decode() && texture.gamma_mode != 0;
     if (is_srgb) {
         if (vk_format == vk::Format::eR8G8B8A8Unorm) {
             vk_format = vk::Format::eR8G8B8A8Srgb;

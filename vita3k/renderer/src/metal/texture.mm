@@ -21,6 +21,7 @@
 #include <gxm/functions.h>
 #include <mem/state.h>
 #include <renderer/functions.h>
+#include <renderer/gamma_mode.h>
 #include <util/address_space.h>
 #include <util/align.h>
 #include <util/log.h>
@@ -152,13 +153,14 @@ void MetalTextureCache::configure_texture(const SceGxmTexture &gxm_texture) {
         vk_format = bcn_to_rgba8(vk_format);
     if (gxm::is_etc_format(base_format) && !support_etc)
         vk_format = vk::Format::eR8G8B8A8Unorm;
+    const bool decode_gamma = gamma_texture_decode() && gxm_texture.gamma_mode;
     if (native_pvrt(gxm_texture)) {
         const bool two_bpp = base_format == SCE_GXM_TEXTURE_BASE_FORMAT_PVRT2BPP;
-        if (gxm_texture.gamma_mode)
+        if (decode_gamma)
             vk_format = two_bpp ? vk::Format::ePvrtc12BppSrgbBlockIMG : vk::Format::ePvrtc14BppSrgbBlockIMG;
         else
             vk_format = two_bpp ? vk::Format::ePvrtc12BppUnormBlockIMG : vk::Format::ePvrtc14BppUnormBlockIMG;
-    } else if (gxm_texture.gamma_mode) {
+    } else if (decode_gamma) {
         vk_format = linear_to_srgb(vk_format);
     }
 
