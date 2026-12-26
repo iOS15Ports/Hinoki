@@ -16,10 +16,14 @@
 // with this program; if not, write to the Free Software Foundation, Inc.,
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
+#include <algorithm>
+#include <atomic>
 #include <bit>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <thread>
 #include <vector>
 
 #include <gxm/functions.h>
@@ -782,23 +786,57 @@ void decompress_bc_image(uint32_t width, uint32_t height, const uint8_t *block_s
     const uint32_t block_size = (format_id != 1 && format_id != 4 && format_id != 5) ? 16 : 8;
     const uint32_t line_size = block_count_x * 4;
 
-    auto decompress_bcn = [=, &block_storage]<typename T, typename F>(T _, F decompress_func) {
-        T temp_block_result[16] = {};
+    auto decompress_bcn = [=]<typename T, typename F>(T _, F decompress_func) {
         T *img = reinterpret_cast<T *>(image);
 
-        for (uint32_t j = 0; j < block_count_y; j++) {
-            for (uint32_t i = 0; i < block_count_x; i++) {
-                decompress_func(block_storage, temp_block_result);
+        // Block rows are independent: split large textures (the iOS BCn CPU
+        // decompression path) across a few workers to cut upload stalls.
+        // Output is byte-identical to the single-threaded loop.
+        auto decompress_rows = [=](uint32_t row_begin, uint32_t row_end) {
+            T temp_block_result[16] = {};
+            const uint8_t *src = block_storage + static_cast<size_t>(row_begin) * block_count_x * block_size;
+            for (uint32_t j = row_begin; j < row_end; j++) {
+                for (uint32_t i = 0; i < block_count_x; i++) {
+                    decompress_func(src, temp_block_result);
 
-                const uint32_t offset = j * 4 * line_size + i * 4;
-                for (uint32_t delta = 0; delta < 16; delta++) {
-                    img[offset + (delta % 4) + ((delta / 4) * line_size)] = temp_block_result[delta];
+                    const uint32_t offset = j * 4 * line_size + i * 4;
+                    for (uint32_t delta = 0; delta < 16; delta++) {
+                        img[offset + (delta % 4) + ((delta / 4) * line_size)] = temp_block_result[delta];
+                    }
+
+                    src += block_size;
                 }
-
-                block_storage += block_size;
             }
+        };
+
+        const uint32_t total_blocks = block_count_x * block_count_y;
+        const unsigned workers = total_blocks >= 4096
+            ? std::min({ 4u, std::thread::hardware_concurrency(), block_count_y })
+            : 1u;
+        if (workers <= 1) {
+            decompress_rows(0, block_count_y);
+            return;
         }
+        std::vector<std::thread> threads;
+        threads.reserve(workers - 1);
+        const uint32_t rows_per_worker = (block_count_y + workers - 1) / workers;
+        for (unsigned w = 1; w < workers; w++) {
+            const uint32_t begin = w * rows_per_worker;
+            const uint32_t end = std::min(block_count_y, begin + rows_per_worker);
+            if (begin < end)
+                threads.emplace_back(decompress_rows, begin, end);
+        }
+        decompress_rows(0, std::min(block_count_y, rows_per_worker));
+        for (auto &thread : threads)
+            thread.join();
     };
+
+    // Counters to judge whether BC->ASTC transcoding is worth it: how much
+    // CPU decompression actually happens per run, and what it costs.
+    static std::atomic<uint64_t> bc_textures{ 0 };
+    static std::atomic<uint64_t> bc_bytes{ 0 };
+    static std::atomic<uint64_t> bc_micros{ 0 };
+    const auto bc_start = std::chrono::steady_clock::now();
 
     switch (format_id) {
     case 1:
@@ -829,6 +867,15 @@ void decompress_bc_image(uint32_t width, uint32_t height, const uint8_t *block_s
         decompress_bcn(uint16_t(), decompress_block_bc5s);
         break;
     }
+
+    const uint64_t elapsed = static_cast<uint64_t>(
+        std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - bc_start).count());
+    const uint64_t this_bytes = static_cast<uint64_t>(block_count_x) * block_count_y * block_size;
+    const uint64_t count = bc_textures.fetch_add(1) + 1;
+    const uint64_t bytes = bc_bytes.fetch_add(this_bytes) + this_bytes;
+    const uint64_t micros = bc_micros.fetch_add(elapsed) + elapsed;
+    if (count % 128 == 0)
+        LOG_INFO("BC CPU decompress: {} textures, {} KiB compressed, {} ms total", count, bytes >> 10, micros / 1000);
 }
 
 /**
