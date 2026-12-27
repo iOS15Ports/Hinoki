@@ -753,7 +753,7 @@ struct MultiplayerSection: View {
 struct EmulationSections: View {
     @EnvironmentObject var model: LibraryModel
     @AppStorage(Renderer.globalKey) private var renderer = "vulkan"
-    @AppStorage(ColourGamma.globalKey) private var colourGamma = "shield"
+    @AppStorage(ColourGamma.globalKey) private var colourGamma = "passthrough"
     @AppStorage("v3k.keepCool") private var keepCool = true
     @AppStorage("v3k.nativeTextures") private var nativeTextures = true
     @AppStorage(AutoCheckpoint.enabledKey) private var autoCheckpoint = true
@@ -792,9 +792,9 @@ struct EmulationSections: View {
                 described("Renderer", Renderer.note)
             }
             Picker(selection: $colourGamma) {
-                Text("Shield (default)").tag("shield")
+                Text("Passthrough (default, raw — no conversion)").tag("passthrough")
+                Text("Shield").tag("shield")
                 Text("Paired (upstream)").tag("paired")
-                Text("Passthrough (raw)").tag("passthrough")
             } label: {
                 described("Colour gamma", ColourGamma.note)
             }

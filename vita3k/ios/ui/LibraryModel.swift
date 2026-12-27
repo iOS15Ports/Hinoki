@@ -900,20 +900,21 @@ enum Renderer {
     static let note = "Vulkan runs through MoltenVK and supports every feature. Metal draws natively, without MoltenVK in between, and is experimental: frame generation and MetalFX work, and some effects may still be missing. Applies from the next game launch."
 }
 
-/// Colour gamma A/B for PS Vita games (Settings > Graphics). "shield" is the
-/// current look: textures decode, render targets do not encode (darker,
-/// closer to real hardware for some games). "paired" is upstream Vita3K:
-/// decode and encode. "passthrough" is raw bytes end to end. Read by the
+/// Colour gamma A/B for PS Vita games (Settings > Graphics).
+/// "passthrough" (default) is raw bytes end to end, no conversion.
+/// "shield": textures decode, render targets do not encode. "paired" is
+/// upstream Vita3K: decode and encode. A mode the player picked is kept;
+/// only unset/invalid values fall back to passthrough. Read by the
 /// renderer through V3K_GAMMA_MODE at each game launch.
 enum ColourGamma {
     static let globalKey = "v3k.gammaMode"
 
     static var effective: String {
         let own = UserDefaults.standard.string(forKey: globalKey)
-        return own == "paired" || own == "passthrough" ? own! : "shield"
+        return own == "shield" || own == "paired" || own == "passthrough" ? own! : "passthrough"
     }
 
-    static let note = "How gamma-flagged textures and render targets are converted. Shield (default): textures decode, render targets do not encode — darker, closer to a real PS Vita for some games. Paired: upstream Vita3K, decode and encode — can look washed out. Passthrough: raw bytes, no conversion either way. Applies from the next game launch; compare the same scene in each mode."
+    static let note = "How gamma-flagged textures and render targets are converted. Passthrough (default): raw bytes, no conversion either way. Shield: textures decode, render targets do not encode. Paired: upstream Vita3K, decode and encode. Applies from the next game launch; compare the same scene in each mode."
 }
 
 // Reading the shared catalog must never load the emulator or allocate JIT memory.

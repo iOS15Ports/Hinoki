@@ -29,10 +29,9 @@ namespace renderer {
 //               render targets encode on write. Correct if the game outputs
 //               linear colour into a gamma surface; washed out if it already
 //               outputs display-ready colour (PCSG00228 looked that way).
-//   shield      the 2026-12-25 experiment and current default: textures still
-//               decode, render targets do not encode. Darker, higher
-//               contrast, closer to real hardware for PCSG00228.
-//   passthrough no decode and no encode: raw bytes end to end, like PPSSPP
+//   shield      the 2026-12-25 experiment: textures still decode, render
+//               targets do not encode.
+//   passthrough default. No decode and no encode: raw bytes end to end, like PPSSPP
 //               and Dolphin. Opaque texels match the source bytes exactly;
 //               blending and mip filtering happen in gamma space.
 //
@@ -49,10 +48,10 @@ inline GammaMode gamma_mode() {
     if (value) {
         if (std::strcmp(value, "paired") == 0)
             return GammaMode::Paired;
-        if (std::strcmp(value, "passthrough") == 0)
-            return GammaMode::Passthrough;
+        if (std::strcmp(value, "shield") == 0)
+            return GammaMode::Shield;
     }
-    return GammaMode::Shield;
+    return GammaMode::Passthrough;
 }
 
 // sRGB texture decode on sample (and the shader-interlock manual encode,
