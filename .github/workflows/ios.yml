@@ -295,7 +295,7 @@ jobs:
             gh release edit "$tag" --notes-file "$notes_file"
           else
             gh release create "$tag" "$IPA_PATH" --target "$GITHUB_SHA" \
-              --title "Hinoki ${IPA_VERSION}" --notes-file "$notes_file"
+              --title "v${IPA_VERSION}" --notes-file "$notes_file"
           fi
 
           # Update the AltStore / SideStore source on main
