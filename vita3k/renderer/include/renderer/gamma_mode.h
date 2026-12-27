@@ -22,15 +22,13 @@
 
 namespace renderer {
 
-// Colour gamma A/B (Settings > Graphics > Colour gamma, set per launch through
-// V3K_GAMMA_MODE). Three ways to treat the guest's gamma flags:
+// Colour gamma (Settings > Graphics > Colour gamma, set per launch through
+// V3K_GAMMA_MODE). Two ways to treat the guest's gamma flags:
 //
 //   paired      upstream behaviour: sRGB textures decode on sample and gamma
 //               render targets encode on write. Correct if the game outputs
 //               linear colour into a gamma surface; washed out if it already
 //               outputs display-ready colour (PCSG00228 looked that way).
-//   shield      the 2026-12-25 experiment: textures still decode, render
-//               targets do not encode.
 //   passthrough default. No decode and no encode: raw bytes end to end, like PPSSPP
 //               and Dolphin. Opaque texels match the source bytes exactly;
 //               blending and mip filtering happen in gamma space.
@@ -39,7 +37,6 @@ namespace renderer {
 // between launches in the same process.
 enum class GammaMode {
     Paired,
-    Shield,
     Passthrough,
 };
 
@@ -48,8 +45,6 @@ inline GammaMode gamma_mode() {
     if (value) {
         if (std::strcmp(value, "paired") == 0)
             return GammaMode::Paired;
-        if (std::strcmp(value, "shield") == 0)
-            return GammaMode::Shield;
     }
     return GammaMode::Passthrough;
 }
@@ -57,7 +52,7 @@ inline GammaMode gamma_mode() {
 // sRGB texture decode on sample (and the shader-interlock manual encode,
 // which is paired with it in the shader).
 inline bool gamma_texture_decode() {
-    return gamma_mode() != GammaMode::Passthrough;
+    return gamma_mode() == GammaMode::Paired;
 }
 
 // Render-target encode on write through an sRGB attachment format.

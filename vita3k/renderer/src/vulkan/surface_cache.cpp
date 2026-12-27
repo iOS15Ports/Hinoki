@@ -466,8 +466,8 @@ SurfaceRetrieveResult VKSurfaceCache::retrieve_color_surface_for_framebuffer(Mem
     else
         tiling = SurfaceTiling::Tiled;
 
-    // Colour gamma A/B: only the paired mode encodes on RT write; shield and
-    // passthrough keep the attachment linear (see renderer/gamma_mode.h)
+    // Colour gamma: only the paired mode encodes on RT write; passthrough
+    // keeps the attachment linear (see renderer/gamma_mode.h)
     const bool is_srgb = gamma_rt_encode() && color->gamma != 0;
     if (is_srgb) {
         if (vk_format == vk::Format::eR8G8B8A8Unorm) {

@@ -793,7 +793,6 @@ struct EmulationSections: View {
             }
             Picker(selection: $colourGamma) {
                 Text("Passthrough (default, raw — no conversion)").tag("passthrough")
-                Text("Shield").tag("shield")
                 Text("Paired (upstream)").tag("paired")
             } label: {
                 described("Colour gamma", ColourGamma.note)

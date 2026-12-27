@@ -900,21 +900,20 @@ enum Renderer {
     static let note = "Vulkan runs through MoltenVK and supports every feature. Metal draws natively, without MoltenVK in between, and is experimental: frame generation and MetalFX work, and some effects may still be missing. Applies from the next game launch."
 }
 
-/// Colour gamma A/B for PS Vita games (Settings > Graphics).
+/// Colour gamma for PS Vita games (Settings > Graphics).
 /// "passthrough" (default) is raw bytes end to end, no conversion.
-/// "shield": textures decode, render targets do not encode. "paired" is
-/// upstream Vita3K: decode and encode. A mode the player picked is kept;
-/// only unset/invalid values fall back to passthrough. Read by the
-/// renderer through V3K_GAMMA_MODE at each game launch.
+/// "paired" is upstream Vita3K: decode and encode. Anything else
+/// (including the removed "shield") falls back to passthrough. Read by
+/// the renderer through V3K_GAMMA_MODE at each game launch.
 enum ColourGamma {
     static let globalKey = "v3k.gammaMode"
 
     static var effective: String {
         let own = UserDefaults.standard.string(forKey: globalKey)
-        return own == "shield" || own == "paired" || own == "passthrough" ? own! : "passthrough"
+        return own == "paired" ? "paired" : "passthrough"
     }
 
-    static let note = "How gamma-flagged textures and render targets are converted. Passthrough (default): raw bytes, no conversion either way. Shield: textures decode, render targets do not encode. Paired: upstream Vita3K, decode and encode. Applies from the next game launch; compare the same scene in each mode."
+    static let note = "How gamma-flagged textures and render targets are converted. Passthrough (default): raw bytes, no conversion either way. Paired: upstream Vita3K, decode and encode. Applies from the next game launch; compare the same scene in each mode."
 }
 
 // Reading the shared catalog must never load the emulator or allocate JIT memory.

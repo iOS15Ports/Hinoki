@@ -81,8 +81,8 @@ static void set_context_impl(MetalContext &context, MemState &mem, MetalRenderTa
             ctx.color_surface = surface;
             ctx.color_texture = surface->texture;
             ctx.color_format = surface->pixel_format;
-            // Colour gamma A/B: paired keeps the sRGB attachment (encode on
-            // write); shield/passthrough draw through a linear view
+            // Colour gamma: paired keeps the sRGB attachment (encode on
+            // write); passthrough draws through a linear view
             const MTLPixelFormat wanted = gamma_rt_encode() ? surface->pixel_format : to_linear(surface->pixel_format);
             if (wanted != surface->pixel_format) {
                 const vk::ComponentMapping identity{};
