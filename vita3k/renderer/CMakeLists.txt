@@ -70,6 +70,7 @@ endif()
 if(IOS)
 	# The native Metal renderer (renderer/metal): Objective-C++ with ARC, shaders through SPIRV-Cross
 	set(METAL_RENDERER_SOURCES
+		src/metal/bc_decode.mm
 		src/metal/buffers.mm
 		src/metal/formats.mm
 		src/metal/frame_generation.mm

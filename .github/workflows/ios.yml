@@ -327,6 +327,20 @@ jobs:
             git push origin HEAD:main
           fi
 
+      - name: Publish gpu-bc prerelease
+        if: github.ref_name == 'gpu-bc-decode' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "$IPA_PATH" Hinoki-gpu-bc.ipa
+          notes="GPU BC decode branch build ${GITHUB_SHA::7} ($(date -u +%Y-%m-%d)). Native Metal compute, lossless, default off (V3K_GPU_BC_DECODE=1)."
+          if gh release view gpu-bc-decode > /dev/null 2>&1; then
+            gh release upload gpu-bc-decode Hinoki-gpu-bc.ipa --clobber
+            gh release edit gpu-bc-decode --title "Hinoki GPU BC decode" --notes "$notes" --prerelease
+          else
+            gh release create gpu-bc-decode Hinoki-gpu-bc.ipa --target "$GITHUB_SHA" --title "Hinoki GPU BC decode" --notes "$notes" --prerelease
+          fi
+
       - name: Publish dev prerelease
         if: github.ref_name == 'dev' && github.event_name != 'pull_request'
         env:

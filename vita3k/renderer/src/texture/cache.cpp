@@ -16,6 +16,7 @@
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
 #include <renderer/functions.h>
+#include <renderer/gpu_bc_decode.h>
 
 #include <renderer/profile.h>
 #include <renderer/texture_cache.h>
@@ -28,6 +29,7 @@
 #include <util/log.h>
 
 #include <algorithm>
+#include <cstdlib>
 #include <cstring>
 #include <numeric>
 #if defined(__x86_64__) && !defined(__APPLE__)
@@ -614,7 +616,39 @@ void TextureCache::upload_texture(const SceGxmTexture &gxm_texture, MemState &me
             // decompress the texture
             const int num_comp = is_etc ? 4 : gxm::get_num_components(base_format);
             texture_data_decompressed.resize(pixels_per_stride * memory_height * num_comp);
-            decompress_compressed_texture(base_format, texture_data_decompressed.data(), pixels, pixels_per_stride, memory_height);
+            bool gpu_decoded = false;
+#if defined(VITA3K_HAS_METAL)
+            // Native Metal compute BC decode (branch prototype, default off):
+            // V3K_GPU_BC_DECODE=1 enables, V3K_GPU_BC_VERIFY=1 also CPU-decodes
+            // and byte-compares. Lossless: output must match the CPU decoder.
+            if (!is_etc && std::getenv("V3K_GPU_BC_DECODE")) {
+                static const struct { SceGxmTextureBaseFormat fmt; uint8_t id; } bc_ids[] = {
+                    { SCE_GXM_TEXTURE_BASE_FORMAT_UBC1, 1 }, { SCE_GXM_TEXTURE_BASE_FORMAT_UBC2, 2 },
+                    { SCE_GXM_TEXTURE_BASE_FORMAT_UBC3, 3 }, { SCE_GXM_TEXTURE_BASE_FORMAT_UBC4, 4 },
+                    { SCE_GXM_TEXTURE_BASE_FORMAT_SBC4, 5 }, { SCE_GXM_TEXTURE_BASE_FORMAT_UBC5, 6 },
+                    { SCE_GXM_TEXTURE_BASE_FORMAT_SBC5, 7 },
+                };
+                uint8_t format_id = 0;
+                for (const auto &entry : bc_ids)
+                    if (entry.fmt == base_format)
+                        format_id = entry.id;
+                if (format_id)
+                    gpu_decoded = gpu_bc_decode_metal(format_id, pixels_per_stride, memory_height,
+                        static_cast<const uint8_t *>(pixels), texture_data_decompressed.data(),
+                        static_cast<uint32_t>(num_comp));
+                if (gpu_decoded && std::getenv("V3K_GPU_BC_VERIFY")) {
+                    std::vector<uint8_t> cpu(texture_data_decompressed.size());
+                    decompress_compressed_texture(base_format, cpu.data(), pixels, pixels_per_stride, memory_height);
+                    size_t mismatch = 0;
+                    for (size_t i = 0; i < cpu.size(); i++)
+                        mismatch += cpu[i] != texture_data_decompressed[i];
+                    LOG_INFO("BC GPU verify: {}x{} format {} mismatch {} / {} bytes",
+                        pixels_per_stride, memory_height, format_id, mismatch, cpu.size());
+                }
+            }
+#endif
+            if (!gpu_decoded)
+                decompress_compressed_texture(base_format, texture_data_decompressed.data(), pixels, pixels_per_stride, memory_height);
             pixels = texture_data_decompressed.data();
             bpp = num_comp * 8;
             upload_format = get_matching_decompressed_format(base_format);
