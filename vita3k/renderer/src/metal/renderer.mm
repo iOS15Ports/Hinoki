@@ -30,6 +30,7 @@
 #include <xxh3.h>
 
 #include <cstdlib>
+#include <cstring>
 
 namespace renderer::metal {
 
@@ -164,7 +165,11 @@ bool MetalState::create(const Config &config) {
     metal_layer.device = impl->device;
     metal_layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
     metal_layer.framebufferOnly = YES;
-    metal_layer.maximumDrawableCount = 3;
+    // Opt-in power A/B (docs/metal-drawable-ab.md): two drawables may limit
+    // producer run-ahead; default stays three until device energy proves it.
+    const char *two_drawables = std::getenv("V3K_METAL_TWO_DRAWABLES");
+    metal_layer.maximumDrawableCount =
+        (two_drawables && std::strcmp(two_drawables, "1") == 0) ? 2 : 3;
     impl->presenter.layer = metal_layer;
     if (!impl->presenter.init(*impl))
         return false;
