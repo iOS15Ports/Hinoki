@@ -1,0 +1,88 @@
+name: 排队自动重跑
+
+# macOS runner 排队太久时，GitHub 会把还没开始跑任何 step 的 run 直接取消
+# （job cancelled、0 steps，run 结论 cancelled 或 failure）。这种取消不是构建
+# 本身失败，自动 rerun 回队列；真失败（跑过 step）绝不重跑。
+#
+# 注意：workflow_run 只在本文件位于默认分支（ios15）时才会触发。dev 分支上
+# 只有手动 workflow_dispatch（填 run_id）可用；合并到 ios15 后自动生效。
+on:
+  workflow_run:
+    workflows: ['iOS']
+    types: [completed]
+    branches: [dev, ios15]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: '要检查的 run id（排队取消则自动 rerun）'
+        required: true
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: queue-rerun-${{ github.event.workflow_run.id || inputs.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  rerun-if-queue-cancelled:
+    name: 检查并重跑排队取消的 run
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'cancelled' ||
+      github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: ${{ inputs.run_id || github.event.workflow_run.id }}
+      # 排队取消一次要等很久，上限放宽；真失败不会走到这里
+      MAX_ATTEMPTS: '30'
+    steps:
+      - name: 检查 run 是否为排队取消，是则 rerun
+        run: |
+          set -euo pipefail
+          # 等取代它的新 run 先登记，避免和 concurrency 取消竞态
+          if [ "$GITHUB_EVENT_NAME" = "workflow_run" ]; then sleep 45; fi
+
+          run_json=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID")
+          conclusion=$(jq -r .conclusion <<<"$run_json")
+          event=$(jq -r .event <<<"$run_json")
+          branch=$(jq -r .head_branch <<<"$run_json")
+          head_sha=$(jq -r .head_sha <<<"$run_json")
+          attempt=$(jq -r .run_attempt <<<"$run_json")
+          workflow_id=$(jq -r .workflow_id <<<"$run_json")
+          created_at=$(jq -r .created_at <<<"$run_json")
+          echo "run $RUN_ID: event=$event branch=$branch sha=$head_sha attempt=$attempt conclusion=$conclusion"
+
+          skip() { echo "跳过：$1"; exit 0; }
+          case "$conclusion" in cancelled|failure) ;; *) skip "结论不是 cancelled/failure";; esac
+          [ "$event" != "pull_request" ] || skip "PR run 不自动重跑"
+          [ "$attempt" -lt "$MAX_ATTEMPTS" ] || skip "已达重跑上限 $MAX_ATTEMPTS 次"
+
+          # 排队取消的特征：所有 job 都没跑过任何 step。跑过 step 的是真失败
+          # 或中途手动取消，绝不重跑。
+          jobs_json=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100")
+          job_count=$(jq '.jobs | length' <<<"$jobs_json")
+          steps_run=$(jq '[.jobs[].steps[]?] | length' <<<"$jobs_json")
+          bad_jobs=$(jq '[.jobs[] | select(.conclusion == "cancelled" or .conclusion == "failure")] | length' <<<"$jobs_json")
+          echo "jobs=$job_count steps_run=$steps_run cancelled_or_failed_jobs=$bad_jobs"
+          [ "$job_count" -gt 0 ] || skip "没有 job 记录"
+          [ "$steps_run" -eq 0 ] || skip "跑过 step，不是排队取消"
+          [ "$bad_jobs" -gt 0 ] || skip "没有被取消/失败的 job"
+
+          # 已被新提交取代（concurrency 取消的旧 run）不重跑：分支顶端必须
+          # 还是这个 run 的 sha。tag 触发时 head_branch 是 tag 名。
+          tip_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" --jq .object.sha 2>/dev/null             || gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$branch" --jq .object.sha 2>/dev/null             || echo "")
+          [ -n "$tip_sha" ] || skip "分支/tag $branch 已不存在"
+          [ "$tip_sha" = "$head_sha" ] || skip "已被新提交取代（顶端 $tip_sha）"
+
+          # 同 workflow、同分支、同 sha 已有更新的 run 在排队/运行/成功，
+          # 说明已经有人重跑或重新触发，不重复排队。
+          newer=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/runs?branch=$branch&per_page=30"             --jq "[.workflow_runs[] | select(.id != $RUN_ID and .head_sha == \"$head_sha\" and .created_at > \"$created_at\" and (.status == \"queued\" or .status == \"in_progress\" or .conclusion == \"success\"))] | length")
+          [ "$newer" -eq 0 ] || skip "已有更新的同 sha run"
+
+          echo "确认排队取消，rerun run $RUN_ID（第 $((attempt + 1)) 次尝试）"
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/rerun"
+          echo "已重新排队：https://github.com/$GITHUB_REPOSITORY/actions/runs/$RUN_ID"

@@ -21,6 +21,7 @@ on:
       - 'worker/**'
       - '.github/workflows/worker.yml'
       - '.github/workflows/keepalive.yml'
+      - '.github/workflows/queue-rerun.yml'
   pull_request:
     paths-ignore:
       - '**.md'
@@ -35,6 +36,7 @@ on:
       - 'worker/**'
       - '.github/workflows/worker.yml'
       - '.github/workflows/keepalive.yml'
+      - '.github/workflows/queue-rerun.yml'
   workflow_dispatch:
     inputs:
       release:
