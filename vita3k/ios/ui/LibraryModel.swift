@@ -875,7 +875,7 @@ enum VitaResolution {
     static let factors: [Double] = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8, 9, 10]
 }
 
-/// Which renderer draws PS Vita games: Vulkan through MoltenVK (the default), or the native Metal
+/// Which renderer draws PS Vita games: Native Metal (the default), or Vulkan through MoltenVK
 /// renderer (experimental). Settings › Graphics, and per game in its settings.
 enum Renderer {
     static let globalKey = "v3k.renderer"
@@ -894,7 +894,7 @@ enum Renderer {
         if let own = defaults.string(forKey: gameKey(titleId)), own == "vulkan" || own == "metal" {
             return own
         }
-        return defaults.string(forKey: globalKey) == "metal" ? "metal" : "vulkan"
+        return defaults.string(forKey: globalKey) == "vulkan" ? "vulkan" : "metal"
     }
 
     static let note = "Vulkan runs through MoltenVK and supports every feature. Metal draws natively, without MoltenVK in between, and is experimental: frame generation and MetalFX work, and some effects may still be missing. Applies from the next game launch."
