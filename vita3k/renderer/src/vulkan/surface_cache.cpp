@@ -84,7 +84,7 @@ static void pack_rgba8_to_u4u4u4u4(uint8_t *dst, const uint8_t *src, uint32_t pi
     for (size_t i = 0; i < channels.size(); ++i) {
         if (components[i] < vk::ComponentSwizzle::eR || components[i] > vk::ComponentSwizzle::eA) {
             LOG_ERROR("Unsupported RGBA4444 surface swizzle: {}, {}, {}, {}",
-                vk::to_string(swizzle.r), vk::to_string(swizzle.g), vk::to_string(swizzle.b), vk::to_string(swizzle.a));
+                static_cast<int>(swizzle.r), static_cast<int>(swizzle.g), static_cast<int>(swizzle.b), static_cast<int>(swizzle.a));
             return;
         }
         channels[i] = static_cast<uint32_t>(components[i]) - static_cast<uint32_t>(vk::ComponentSwizzle::eR);
@@ -473,7 +473,7 @@ SurfaceRetrieveResult VKSurfaceCache::retrieve_color_surface_for_framebuffer(Mem
         if (vk_format == vk::Format::eR8G8B8A8Unorm) {
             vk_format = vk::Format::eR8G8B8A8Srgb;
         } else {
-            LOG_WARN_ONCE("Trying to use gamma correction with non-compatible format {}", vk::to_string(vk_format));
+            LOG_WARN_ONCE("Trying to use gamma correction with non-compatible format {}", static_cast<int>(vk_format));
         }
     }
 
@@ -677,7 +677,7 @@ std::optional<TextureLookupResult> VKSurfaceCache::retrieve_color_surface_as_tex
         if (vk_format == vk::Format::eR8G8B8A8Unorm) {
             vk_format = vk::Format::eR8G8B8A8Srgb;
         } else {
-            LOG_WARN_ONCE("Trying to use gamma correction with non-compatible format {}", vk::to_string(vk_format));
+            LOG_WARN_ONCE("Trying to use gamma correction with non-compatible format {}", static_cast<int>(vk_format));
         }
     }
 
@@ -1667,7 +1667,7 @@ ColorSurfaceCacheInfo *VKSurfaceCache::perform_surface_sync() {
     bool is_swizzle_identity = last_written_surface->swizzle.r == vk::ComponentSwizzle::eR;
     if (!is_swizzle_identity && !format_support_swizzle(last_written_surface->format)
         && !surface_sync_needs_u4u4u4u4_repack(*last_written_surface)) {
-        LOG_WARN_ONCE("Surface sync with swizzle not support on {}", vk::to_string(last_written_surface->texture.format));
+        LOG_WARN_ONCE("Surface sync with swizzle not support on {}", static_cast<int>(last_written_surface->texture.format));
 
         is_swizzle_identity = true;
     }
@@ -1717,7 +1717,7 @@ ColorSurfaceCacheInfo *VKSurfaceCache::perform_surface_sync() {
     // 0xFF84000C "pointers", then a freeze loading into a game). Such a surface is not synced instead.
     if (!needs_copy_buffer && transfer_pixel_size * 8 != gxm::bits_per_pixel(last_written_surface->format)) {
         LOG_WARN_ONCE("Surface sync skipped for a {}-bit surface kept as {} ({} bits a pixel): it would write past the surface into game memory",
-            gxm::bits_per_pixel(last_written_surface->format), vk::to_string(last_written_surface->texture.format), transfer_pixel_size * 8);
+            gxm::bits_per_pixel(last_written_surface->format), static_cast<int>(last_written_surface->texture.format), transfer_pixel_size * 8);
         last_written_surface->need_buffer_sync = false;
         last_written_surface->need_post_surface_sync = false;
         last_written_surface = nullptr;

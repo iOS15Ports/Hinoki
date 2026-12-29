@@ -574,7 +574,7 @@ void VKContext::resolve_visibility_queries() {
         };
         const auto result = state.device.createComputePipeline(nullptr, pipeline_info);
         if (result.result != vk::Result::eSuccess) {
-            LOG_ERROR("Cannot create visibility reduction pipeline: {}", vk::to_string(result.result));
+            LOG_ERROR("Cannot create visibility reduction pipeline: {}", static_cast<int>(result.result));
             throw std::runtime_error("Cannot create visibility reduction pipeline");
         }
         visibility_pipeline = result.value;

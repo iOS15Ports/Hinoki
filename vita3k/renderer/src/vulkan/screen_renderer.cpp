@@ -234,7 +234,7 @@ bool ScreenRenderer::setup() {
         present_mode = vk::PresentModeKHR::eFifo;
     else if (!vsync)
         present_mode = vsync_off_mode;
-    LOG_INFO("Present mode: {} (V-Sync off: {})", vk::to_string(present_mode), vk::to_string(vsync_off_mode));
+    LOG_INFO("Present mode: {} (V-Sync off: {})", static_cast<int>(present_mode), static_cast<int>(vsync_off_mode));
 
     create_render_pass();
 
@@ -523,7 +523,7 @@ void ScreenRenderer::set_vsync(bool enabled, bool ordered) {
         present_mode = wanted;
         need_rebuild = true;
     }
-    LOG_INFO("V-Sync {}: present mode {}{}", enabled ? "on" : "off", vk::to_string(present_mode),
+    LOG_INFO("V-Sync {}: present mode {}{}", enabled ? "on" : "off", static_cast<int>(present_mode),
         enabled || vsync_off_mode != vsync_on_mode ? "" : ", frames the screen can't take at once are skipped");
 }
 
@@ -622,7 +622,7 @@ bool ScreenRenderer::acquire_swapchain_image() {
         } else if (acquire_result == vk::Result::eErrorDeviceLost) {
             count_device_lost("acquiring the next screen image");
         } else {
-            LOG_WARN("Failed to get next image. Error: {}", vk::to_string(acquire_result));
+            LOG_WARN("Failed to get next image. Error: {}", static_cast<int>(acquire_result));
         }
 
         current_cmd_buffer = nullptr;

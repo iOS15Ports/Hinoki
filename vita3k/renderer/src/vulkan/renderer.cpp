@@ -175,7 +175,7 @@ static VKAPI_ATTR VkBool32 VKAPI_CALL debug_report_callback(
     std::string msg = fmt::format(
         "Validation layer: Vk{}:{}[0x{:X}]:I{}:L{}: {}",
         layerPrefix,
-        vk::to_string(objectType),
+        static_cast<int>(objectType),
         object,
         messageCode,
         location,
@@ -708,14 +708,14 @@ bool VKState::create(std::unique_ptr<renderer::State> &state, const Config &conf
         const auto rgba4_result = physical_device.getImageFormatProperties(vk::Format::eR4G4B4A4UnormPack16,
             vk::ImageType::e2D, vk::ImageTiling::eOptimal, rgba4_usages, {}, &rgba4_properties);
         if (rgba4_result != vk::Result::eSuccess && rgba4_result != vk::Result::eErrorFormatNotSupported) {
-            LOG_ERROR("Failed to query RGBA4444 surface support: {}", vk::to_string(rgba4_result));
+            LOG_ERROR("Failed to query RGBA4444 surface support: {}", static_cast<int>(rgba4_result));
             return false;
         }
         support_native_rgba4_surface = rgba4_result == vk::Result::eSuccess
             && (rgba4_features & required_rgba4_features) == required_rgba4_features;
         native_rgba4_capable = support_native_rgba4_surface;
         LOG_INFO("Vulkan RGBA4444 optimal tiling features: {}; surface usage query: {}",
-            vk::to_string(rgba4_features), vk::to_string(rgba4_result));
+            static_cast<uint32_t>(static_cast<VkFormatFeatureFlags>(rgba4_features)), static_cast<int>(rgba4_result));
 
 #ifdef __ANDROID__
         if (custom_driver_requested) {

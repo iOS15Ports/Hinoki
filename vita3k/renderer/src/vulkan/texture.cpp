@@ -419,7 +419,7 @@ static vk::Format linear_to_srgb(const vk::Format format) {
     case vk::Format::eEtc2R8G8B8UnormBlock:
         return vk::Format::eEtc2R8G8B8SrgbBlock;
     default: {
-        LOG_WARN_ONCE("Trying to use gamma correction with non-compatible format {}", vk::to_string(format));
+        LOG_WARN_ONCE("Trying to use gamma correction with non-compatible format {}", static_cast<int>(format));
         return format;
     }
     }
@@ -485,12 +485,12 @@ vk::Format resolve_sampled_format(vk::PhysicalDevice physical_device, SceGxmText
         // log names the format that needs one.
         fallback = vk::Format::eR8G8B8A8Unorm;
         if (!format_is_usable(physical_device, fallback)) {
-            LOG_ERROR("Texture base_format {:#010x} ({}x{}): {} is unusable and no fallback exists", static_cast<uint32_t>(base_format), width, height, vk::to_string(format));
+            LOG_ERROR("Texture base_format {:#010x} ({}x{}): {} is unusable and no fallback exists", static_cast<uint32_t>(base_format), width, height, static_cast<int>(format));
             return format;
         }
     }
 
-    LOG_ERROR("Texture base_format {:#010x} ({}x{}): {} is unusable, falling back to {}", static_cast<uint32_t>(base_format), width, height, vk::to_string(format), vk::to_string(fallback));
+    LOG_ERROR("Texture base_format {:#010x} ({}x{}): {} is unusable, falling back to {}", static_cast<uint32_t>(base_format), width, height, static_cast<int>(format), static_cast<int>(fallback));
     return fallback;
 }
 
@@ -548,7 +548,7 @@ void VKTextureCache::configure_texture(const SceGxmTexture &gxm_texture) {
         static std::atomic<int> logged{ 0 };
         if (logged.fetch_add(1) < 12)
             LOG_INFO("Large texture: {}x{} base format {:#x} as {}, {} mips{}, {} MiB to upload", width, height, static_cast<uint32_t>(base_format),
-                vk::to_string(vk_format), mip_count, is_cube ? ", cube" : "", memory_needed >> 20);
+                static_cast<int>(vk_format), mip_count, is_cube ? ", cube" : "", memory_needed >> 20);
     }
     vkutil::Image &image = current_texture->texture;
 

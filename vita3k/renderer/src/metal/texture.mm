@@ -166,7 +166,7 @@ void MetalTextureCache::configure_texture(const SceGxmTexture &gxm_texture) {
 
     MTLPixelFormat pixel_format = to_pixel_format(vk_format);
     if (pixel_format == MTLPixelFormatInvalid) {
-        LOG_ERROR("Metal: no pixel format for texture format {} ({})", vk::to_string(vk_format), log_hex(static_cast<uint32_t>(base_format)));
+        LOG_ERROR("Metal: no pixel format for texture format {} ({})", static_cast<int>(vk_format), log_hex(static_cast<uint32_t>(base_format)));
         pixel_format = MTLPixelFormatRGBA8Unorm;
     }
     if (is_compressed(pixel_format)) {

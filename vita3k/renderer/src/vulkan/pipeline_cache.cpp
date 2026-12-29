@@ -1548,7 +1548,7 @@ vk::Pipeline PipelineCache::compile_pipeline(SceGxmPrimitiveType type, vk::Rende
     try {
         const auto result = state.device.createGraphicsPipeline(active_cache(), pipeline_info);
         if (result.result != vk::Result::eSuccess) {
-            LOG_ERROR("Failed to create a pipeline ({})", vk::to_string(result.result));
+            LOG_ERROR("Failed to create a pipeline ({})", static_cast<int>(result.result));
             return failed_pipeline();
         }
         if (warmable) {

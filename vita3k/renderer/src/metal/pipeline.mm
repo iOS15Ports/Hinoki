@@ -238,7 +238,7 @@ const VertexLayout &PipelineCache::vertex_layout(const SceGxmVertexProgram &vert
 
         const MTLVertexFormat mtl_format = to_vertex_format(format);
         if (mtl_format == MTLVertexFormatInvalid) {
-            LOG_ERROR("Metal: no vertex format for {}", vk::to_string(format));
+            LOG_ERROR("Metal: no vertex format for {}", static_cast<int>(format));
             continue;
         }
         const uint32_t size = vertex_format_size(mtl_format);

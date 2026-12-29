@@ -161,7 +161,7 @@ FrameGenerator::FrameGenerator(VKState &state)
         };
         const auto result = device.createComputePipeline(nullptr, info);
         if (result.result != vk::Result::eSuccess) {
-            LOG_ERROR("Frame generation: pipeline {} failed ({}), frame generation stays off", names[i], vk::to_string(result.result));
+            LOG_ERROR("Frame generation: pipeline {} failed ({}), frame generation stays off", names[i], static_cast<int>(result.result));
             return;
         }
         *pipelines[i] = result.value;
@@ -229,7 +229,7 @@ void FrameGenerator::init_still_detection() {
     };
     const auto result = device.createComputePipeline(nullptr, info);
     if (result.result != vk::Result::eSuccess) {
-        LOG_WARN("Frame generation: still-picture detection unavailable ({})", vk::to_string(result.result));
+        LOG_WARN("Frame generation: still-picture detection unavailable ({})", static_cast<int>(result.result));
         return;
     }
     diff_pipeline = result.value;

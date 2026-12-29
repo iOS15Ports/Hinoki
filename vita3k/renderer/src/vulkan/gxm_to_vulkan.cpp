@@ -17,7 +17,6 @@
 
 #include <renderer/vulkan/gxm_to_vulkan.h>
 
-#include <vulkan/vulkan_to_string.hpp>
 
 #include <gxm/functions.h>
 #include <util/log.h>
@@ -525,7 +524,7 @@ vk::Format translate_surface_format(SceGxmColorBaseFormat base_format, bool supp
     // MTLPixelFormatInvalid and Metal aborts validating the texture descriptor.
     const vk::Format fallback = fallback_surface_format(base_format);
     if (fallback != vk::Format::eUndefined)
-        LOG_ERROR("Color surface base_format {:#010x} has no Vulkan format, falling back to {}", static_cast<uint32_t>(base_format), vk::to_string(fallback));
+        LOG_ERROR("Color surface base_format {:#010x} has no Vulkan format, falling back to {}", static_cast<uint32_t>(base_format), static_cast<int>(fallback));
     return fallback;
 }
 } // namespace color
