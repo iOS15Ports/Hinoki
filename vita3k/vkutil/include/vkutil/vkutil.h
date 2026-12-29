@@ -43,6 +43,8 @@
 #define VK_NO_PROTOTYPES
 #define VULKAN_HPP_NO_CONSTRUCTORS
 #define VULKAN_HPP_NO_SPACESHIP_OPERATOR
+// vulkan_to_string.hpp pulls <format>; float to_chars is iOS 16.3+ on older Xcode
+#define VULKAN_HPP_NO_TO_STRING
 #include <vulkan/vulkan.hpp>
 
 #undef VK_USE_PLATFORM_ANDROID_KHR
