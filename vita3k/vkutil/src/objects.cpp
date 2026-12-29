@@ -392,7 +392,7 @@ void DestroyQueue::destroy_objects() {
             HANDLE_DESTROY(DescriptorPool)
 
         default:
-            LOG_ERROR("Unknown object type {}", vk::to_string(type));
+            LOG_ERROR("Unknown object type {}", static_cast<int>(type));
         }
     }
 
